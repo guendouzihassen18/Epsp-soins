@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1565c0">
+<title>Salle de soins EPSP</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231565c0'/><text x='50' y='68' font-size='60' text-anchor='middle' fill='white'>+</text></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--blue:#1565c0;--blue-l:#e3f2fd;--red:#c62828;--bg:#f5f7fa;--card:#fff}
+html,body{height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#222}
+.view{display:none;height:100vh;height:100dvh}
+.view.active{display:flex;flex-direction:column}
+button{cursor:pointer;border:none;border-radius:8px;padding:12px 16px;font-size:15px;font-weight:600;background:var(--blue);color:#fff}
+button:active{opacity:.8}
+input,select{padding:12px;border:1px solid #cfd8dc;border-radius:8px;font-size:15px;width:100%;background:#fff}
+input:focus,select:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+.login-box{max-width:340px;margin:auto;padding:24px;display:flex;flex-direction:column;gap:12px}
+.login-box h1{color:var(--blue);text-align:center;margin-bottom:8px;font-size:22px}
+.hint{font-size:12px;color:#666;text-align:center}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--blue);color:#fff}
+header small{display:block;font-size:11px;opacity:.8}
+.btn-sm{padding:6px 12px;font-size:13px;background:rgba(255,255,255,.2)}
+.tab{display:none;flex:1;overflow-y:auto;padding:16px;padding-bottom:80px}
+.tab.active{display:block}
+.tab h2{font-size:20px;margin-bottom:12px;color:var(--blue)}
+.tab h3{font-size:15px;margin:16px 0 8px;color:#555}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.card{background:var(--card);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card span{font-size:12px;color:#666}
+.card b{font-size:26px;color:var(--blue)}
+.card.alert b{color:var(--red)}
+.form{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;background:var(--card);padding:14px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.list li{background:var(--card);padding:12px 14px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.list li.warn{border-left:4px solid var(--red)}
+.list li small{color:#666;font-size:12px}
+.list li .actions{display:flex;gap:6px}
+.list li .actions button{padding:6px 10px;font-size:13px;min-width:32px}
+.empty{text-align:center;color:#999;padding:20px;font-style:italic}
+.bottom-nav{display:flex;background:#fff;border-top:1px solid #ddd;padding-bottom:env(safe-area-inset-bottom)}
+.bottom-nav button{flex:1;background:transparent;color:#666;padding:8px 4px;font-size:11px;font-weight:500;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bottom-nav button span{font-size:11px}
+.bottom-nav button.active{color:var(--blue);background:var(--blue-l)}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(100px);background:#333;color:#fff;padding:12px 20px;border-radius:8px;font-size:14px;transition:transform .3s;z-index:100;max-width:90%}
+#toast.show{transform:translateX(-50%) translateY(0)}
+@media print{header,.bottom-nav,.form,button{display:none!important}.tab{padding:0}body{background:#fff}}
+</style>
+</head>
+<body>
+
+<section id="view-login" class="view active">
+  <div class="login-box">
+    <h1>Salle de soins EPSP</h1>
+    <input id="login-user" placeholder="Utilisateur" autocomplete="username">
+    <input id="login-pass" type="password" placeholder="Mot de passe" autocomplete="current-password">
+    <button id="btn-login">Se connecter</button>
+    <p class="hint">Compte par défaut : <b>admin / admin123</b></p>
+  </div>
+</section>
+
+<section id="view-app" class="view">
+  <header>
+    <div><b id="hdr-user"></b><small id="hdr-role"></small></div>
+    <button id="btn-logout" class="btn-sm">Déconnexion</button>
+  </header>
+  <div id="tab-dashboard" class="tab active">
+    <h2>Tableau de bord</h2>
+    <div class="cards">
+      <div class="card"><span>Patients</span><b id="st-patients">0</b></div>
+      <div class="card"><span>Soins aujourd'hui</span><b id="st-soins">0</b></div>
+      <div class="card alert"><span>Alertes stock</span><b id="st-alertes">0</b></div>
+    </div>
+    <h3>Alertes de stock</h3>
+    <ul id="list-alertes" class="list"></ul>
+  </div>
+  <div id="tab-patients" class="tab">
+    <h2>Patients</h2>
+    <form id="form-patient" class="form">
+      <input name="nom" placeholder="Nom *" required>
+      <input name="prenom" placeholder="Prénom *" required>
+      <input name="dateNaissance" placeholder="Date naissance (JJ/MM/AAAA)">
+      <input name="telephone" placeholder="Téléphone" inputmode="tel">
+      <input name="allergies" placeholder="Allergies / antécédents">
+      <button>Ajouter</button>
+    </form>
+    <ul id="list-patients" class="list"></ul>
+  </div>
+  <div id="tab-soins" class="tab">
+    <h2>Soins</h2>
+    <form id="form-soin" class="form">
+      <select name="patientId" id="sel-patient" required></select>
+      <input name="type" placeholder="Type de soin *" required>
+      <input name="notes" placeholder="Notes">
+      <button>Enregistrer</button>
+    </form>
+    <ul id="list-soins" class="list"></ul>
+  </div>
+  <div id="tab-stock" class="tab">
+    <h2>Stock</h2>
+    <form id="form-stock" class="form">
+      <input name="article" placeholder="Article *" required>
+      <input name="quantite" type="number" placeholder="Quantité" value="0" inputmode="numeric">
+      <input name="seuil" type="number" placeholder="Seuil d'alerte" value="5" inputmode="numeric">
+      <input name="unite" placeholder="Unité" value="unité">
+      <button>Ajouter</button>
+    </form>
+    <ul id="list-stock" class="list"></ul>
+  </div>
+  <div id="tab-rapports" class="tab">
+    <h2>Rapport d'activité</h2>
+    <p id="rap-date" class="hint"></p>
+    <div class="cards">
+      <div class="card"><span>Total patients</span><b id="rap-patients">0</b></div>
+      <div class="card"><span>Total soins</span><b id="rap-soins">0</b></div>
+    </div>
+    <h3>Soins par type</h3>
+    <ul id="rap-types" class="list"></ul>
+    <button id="btn-export" style="margin-top:12px;width:100%">Exporter CSV</button>
+    <button id="btn-print" style="margin-top:8px;width:100%;background:#666">Imprimer</button>
+  </div>
+  <nav class="bottom-nav">
+    <button data-tab="dashboard" class="active">🏠<span>Accueil</span></button>
+    <button data-tab="patients">👥<span>Patients</span></button>
+    <button data-tab="soins">💉<span>Soins</span></button>
+    <button data-tab="stock">📦<span>Stock</span></button>
+    <button data-tab="rapports">📊<span>Rapports</span></button>
+  </nav>
+</section>
+
+<div id="toast"></div>
+<script>
+let db=null;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('epsp_soins',1);r.onupgradeneeded=e=>{const d=e.target.result;['users','patients','soins','stock'].forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id',autoIncrement:true});});};r.onsuccess=e=>{db=e.target.result;res(db);};r.onerror=e=>rej(e.target.error);});}
+function tx(s,m='readonly'){return db.transaction(s,m).objectStore(s);}
+function add(s,o){return new Promise((res,rej)=>{const r=tx(s,'readwrite').add(o);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function put(s,o){return new Promise((res,rej)=>{const r=tx(s,'readwrite').put(o);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function all(s){return new Promise((res,rej)=>{const r=tx(s).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function get(s,id){return new Promise((res,rej)=>{const r=tx(s).get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function ensureAdmin(){const u=await all('users');if(u.length===0)await add('users',{username:'admin',password:'admin123',role:'admin'});}
+let session=null;try{session=JSON.parse(localStorage.getItem('session'));}catch(e){}
+function saveSession(s){session=s;if(s)localStorage.setItem('session',JSON.stringify(s));else localStorage.removeItem('session');}
+function $(s){return document.querySelector(s);}
+function $all(s){return [...document.querySelectorAll(s)];}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+function fmtDate(ts){return new Date(ts).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function showView(n){$all('.view').forEach(v=>v.classList.remove('active'));$('#view-'+n).classList.add('active');}
+function showTab(n){$all('.tab').forEach(t=>t.classList.remove('active'));$('#tab-'+n).classList.add('active');$all('.bottom-nav button').forEach(b=>b.classList.remove('active'));$('.bottom-nav button[data-tab="'+n+'"]').classList.add('active');if(n==='dashboard')renderDashboard();if(n==='patients')renderPatients();if(n==='soins')renderSoins();if(n==='stock')renderStock();if(n==='rapports')renderRapport();}
+$('#btn-login').addEventListener('click',async()=>{const u=$('#login-user').value.trim();const p=$('#login-pass').value;const us=await all('users');const user=us.find(x=>x.username===u&&x.password===p);if(!user){toast('Identifiants invalides');return;}saveSession({id:user.id,username:user.username,role:user.role});enterApp();});
+$('#btn-logout').addEventListener('click',()=>{saveSession(null);showView('login');});
+function enterApp(){$('#hdr-user').textContent=session.username;$('#hdr-role').textContent=session.role;showView('app');showTab('dashboard');}
+async function renderDashboard(){const p=await all('patients');const s=await all('soins');const st=await all('stock');const today=new Date().toDateString();const sj=s.filter(x=>new Date(x.createdAt).toDateString()===today);const al=st.filter(x=>x.quantite<=x.seuil);$('#st-patients').textContent=p.length;$('#st-soins').textContent=sj.length;$('#st-alertes').textContent=al.length;$('#list-alertes').innerHTML=al.length===0?'<li class="empty">Aucune alerte.</li>':al.map(a=>'<li class="warn">'+esc(a.article)+' — '+a.quantite+' '+esc(a.unite)+' <small>(seuil '+a.seuil+')</small></li>').join('');}
+$('#form-patient').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const d=Object.fromEntries(new FormData(f));await add('patients',{...d,createdAt:Date.now()});f.reset();toast('Patient ajouté');renderPatients();});
+async function renderPatients(){const l=await all('patients');l.sort((a,b)=>b.createdAt-a.createdAt);$('#list-patients').innerHTML=l.length===0?'<li class="empty">Aucun patient.</li>':l.map(p=>'<li><div><b>'+esc(p.nom)+' '+esc(p.prenom)+'</b><br><small>'+esc(p.telephone||'—')+(p.allergies?' • ⚠ '+esc(p.allergies):'')+'</small></div></li>').join('');}
+$('#form-soin').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const d=Object.fromEntries(new FormData(f));if(!d.patientId||!d.type){toast('Patient et type requis');return;}await add('soins',{patientId:Number(d.patientId),type:d.type,notes:d.notes||'',userId:session.id,createdAt:Date.now()});f.reset();toast('Soin enregistré');renderSoins();});
+async function renderSoins(){const p=await all('patients');const sel=$('#sel-patient');sel.innerHTML='<option value="">-- Patient --</option>'+p.map(x=>'<option value="'+x.id+'">'+esc(x.nom)+' '+esc(x.prenom)+'</option>').join('');const s=await all('soins');s.sort((a,b)=>b.createdAt-a.createdAt);const pm=Object.fromEntries(p.map(x=>[x.id,x]));$('#list-soins').innerHTML=s.length===0?'<li class="empty">Aucun soin.</li>':s.slice(0,100).map(x=>{const pa=pm[x.patientId];return '<li><div><b>'+esc(pa?pa.nom+' '+pa.prenom:'?')+'</b> — '+esc(x.type)+'<br><small>'+fmtDate(x.createdAt)+(x.notes?' • '+esc(x.notes):'')+'</small></div></li>';}).join('');}
+$('#form-stock').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const d=Object.fromEntries(new FormData(f));if(!d.article){toast('Article requis');return;}await add('stock',{article:d.article,quantite:Number(d.quantite)||0,seuil:Number(d.seuil)||5,unite:d.unite||'unité'});f.reset();f.quantite.value=0;f.seuil.value=5;f.unite.value='unité';toast('Article ajouté');renderStock();});
+async function renderStock(){const l=await all('stock');l.sort((a,b)=>a.article.localeCompare(b.article));$('#list-stock').innerHTML=l.length===0?'<li class="empty">Stock vide.</li>':l.map(s=>'<li class="'+(s.quantite<=s.seuil?'warn':'')+'"><div><b>'+esc(s.article)+'</b><br><small>'+s.quantite+' '+esc(s.unite)+' (seuil '+s.seuil+')</small></div><div class="actions"><button data-stock="'+s.id+'" data-delta="-1">−</button><button data-stock="'+s.id+'" data-delta="1">+</button></div></li>').join('');$all('[data-stock]').forEach(btn=>{btn.addEventListener('click',async()=>{const id=Number(btn.dataset.stock);const d=Number(btn.dataset.delta);const it=await get('stock',id);if(!it)return;it.quantite=Math.max(0,it.quantite+d);await put('stock',it);renderStock();});});}
+async function renderRapport(){const p=await all('patients');const s=await all('soins');$('#rap-date').textContent='Généré le '+fmtDate(Date.now());$('#rap-patients').textContent=p.length;$('#rap-soins').textContent=s.length;const by={};s.forEach(x=>{by[x.type]=(by[x.type]||0)+1;});const t=Object.entries(by).sort((a,b)=>b[1]-a[1]);$('#rap-types').innerHTML=t.length===0?'<li class="empty">Aucun soin.</li>':t.map(([k,v])=>'<li><span>'+esc(k)+'</span><b>'+v+'</b></li>').join('');}
+$('#btn-print').addEventListener('click',()=>window.print());
+$('#btn-export').addEventListener('click',async()=>{const p=await all('patients');const s=await all('soins');const st=await all('stock');const pm=Object.fromEntries(p.map(x=>[x.id,x]));let c='RAPPORT ACTIVITE SALLE DE SOINS EPSP\nDate:,'+new Date().toLocaleString('fr-FR')+'\n\nPATIENTS\nNom,Prenom,Telephone,Allergies\n';p.forEach(x=>c+='"'+x.nom+'","'+x.prenom+'","'+(x.telephone||'')+'","'+(x.allergies||'').replace(/"/g,'""')+'"\n');c+='\nSOINS\nDate,Patient,Type,Notes\n';s.forEach(x=>{const pa=pm[x.patientId];c+='"'+fmtDate(x.createdAt)+'","'+(pa?pa.nom+' '+pa.prenom:'?')+'","'+x.type+'","'+(x.notes||'').replace(/"/g,'""')+'"\n';});c+='\nSTOCK\nArticle,Quantite,Seuil,Unite\n';st.forEach(x=>c+='"'+x.article+'",'+x.quantite+','+x.seuil+',"'+x.unite+'"\n');const b=new Blob(['\ufeff'+c],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rapport_epsp_'+new Date().toISOString().slice(0,10)+'.csv';a.click();toast('Fichier exporté');});
+(async function(){await openDB();await ensureAdmin();$all('.bottom-nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));if(session)enterApp();else showView('login');if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW:',e));})();
+</script>
+</body>
+</html>
